@@ -2,7 +2,7 @@ schema_version: 1
 
 context:
   name: fvdb-core
-  version: "0.6.0"
+  version: "0.7.0"
   torch_proc_type: ${{ "cuda" if cuda_compiler_version != "None" else "cpu" }}
 
 package:
@@ -11,13 +11,13 @@ package:
 
 source:
   url: https://pypi.org/packages/source/${{ name[0] }}/${{ name }}/fvdb_core-${{ version }}.tar.gz
-  sha256: aafa65208c82d193158c7e048d649c5e45ec4a3c375b57af8bd6f49e82225923
+  sha256: fa20290d92085c3383382d0168af02d688a9d81cfe9f4ac46d91d75be5d33f97
   patches:
     - cross-compile-get-torch.patch
     - nvcc13-template-disambiguator.patch
 
 build:
-  number: 3
+  number: 0
   skip: cuda_compiler_version == "None" or win or osx
   string: torch${{ pytorch | replace(".", "") | replace("*", "") }}_cuda${{ cuda_compiler_version | replace(".", "") }}_py${{ python | version_to_buildstring }}_h${{ hash }}_${{ build_number }}
   script:
