@@ -14,7 +14,6 @@ source:
   sha256: fa20290d92085c3383382d0168af02d688a9d81cfe9f4ac46d91d75be5d33f97
   patches:
     - cross-compile-get-torch.patch
-    - nvcc13-template-disambiguator.patch
 
 build:
   number: 0
