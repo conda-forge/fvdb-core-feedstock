@@ -75,8 +75,10 @@ export CMAKE_GENERATOR=Ninja
 # GCC 14 false positives in NanoVDB headers with deep template inlining at -O3:
 #   -Wstringop-overflow: https://gcc.gnu.org/bugzilla/show_bug.cgi?id=118817
 #   -Wmaybe-uninitialized: HDDA.h mDelta via cross-compiler inlining decisions
-export CXXFLAGS="${CXXFLAGS} -Wno-error=stringop-overflow -Wno-error=maybe-uninitialized"
-export CUDAFLAGS="${CUDAFLAGS} -Xcompiler=-Wno-error=maybe-uninitialized"
+#   -Warray-bounds: on aarch64, LeafData<ValueOnIndex>::getValue inlined into
+#     Refine.cu's CPU path ("source object is likely at address zero")
+export CXXFLAGS="${CXXFLAGS} -Wno-error=stringop-overflow -Wno-error=maybe-uninitialized -Wno-error=array-bounds"
+export CUDAFLAGS="${CUDAFLAGS} -Xcompiler=-Wno-error=maybe-uninitialized,-Wno-error=array-bounds"
 
 # nvcc warns #20050 on the __global__ inline functions in DeviceGridHandleUtils.cuh,
 # and fvdb builds CUDA sources with -Werror=all-warnings. The inline keeps the header
