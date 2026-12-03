@@ -75,18 +75,15 @@ export CMAKE_GENERATOR=Ninja
 # GCC 14 false positives in NanoVDB headers with deep template inlining at -O3:
 #   -Wstringop-overflow: https://gcc.gnu.org/bugzilla/show_bug.cgi?id=118817
 #   -Wmaybe-uninitialized: HDDA.h mDelta via cross-compiler inlining decisions
-export CXXFLAGS="${CXXFLAGS} -Wno-error=stringop-overflow -Wno-error=maybe-uninitialized"
-export CUDAFLAGS="${CUDAFLAGS} -Xcompiler=-Wno-error=maybe-uninitialized"
+#   -Warray-bounds: on aarch64, LeafData<ValueOnIndex>::getValue inlined into
+#     Refine.cu's CPU path ("source object is likely at address zero")
+export CXXFLAGS="${CXXFLAGS} -Wno-error=stringop-overflow -Wno-error=maybe-uninitialized -Wno-error=array-bounds"
+export CUDAFLAGS="${CUDAFLAGS} -Xcompiler=-Wno-error=maybe-uninitialized,-Wno-error=array-bounds"
 
 # nvcc warns #20050 on the __global__ inline functions in DeviceGridHandleUtils.cuh,
 # and fvdb builds CUDA sources with -Werror=all-warnings. The inline keeps the header
 # includable from many translation units, so suppress the diagnostic instead.
 export CUDAFLAGS="${CUDAFLAGS} -diag-suppress 20050"
-
-# GCC 15 defaults to -std=gnu23, where 'bool' is a keyword. Vendored c-blosc 1.21.4
-# still does `typedef _Bool bool` in shuffle.c and only sets -std=gnu99 on x86, so
-# aarch64 needs a pre-C23 standard supplied here.
-export CFLAGS="${CFLAGS} -std=gnu17"
 
 if [[ "${build_platform}" != "${target_platform}" ]]; then
   if [[ "${target_platform}" == "linux-aarch64" ]]; then
@@ -105,3 +102,11 @@ $PYTHON -m pip install \
     -vv \
     -C 'skbuild.ninja.make-fallback=false' \
     .
+
+# libfvdb.so statically links the Blosc, LZ4 and FastLZ code bundled with NanoVDB.
+# Collect their licenses under distinct names so recipe.yaml can list them.
+blosc_dir=$(echo build/*/_deps/nanovdb-src/ext/blosc/openvdb/ext/blosc)
+mkdir -p third_party_licenses
+cp "${blosc_dir}/LICENSE.txt" third_party_licenses/LICENSE-blosc.txt
+cp "${blosc_dir}/lz4/LICENSE" third_party_licenses/LICENSE-lz4.txt
+cp "${blosc_dir}/LICENSES/FASTLZ.txt" third_party_licenses/LICENSE-fastlz.txt
