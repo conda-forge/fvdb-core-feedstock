@@ -59,8 +59,8 @@ requirements:
     # Header-only dependencies that fvdb would otherwise download with CPM at
     # configure time. build.sh points the build at them (CCCL_DIR, CPM_*_SOURCE).
     - cccl >=3.4.2,<4
-    # fvdb-core pins CUTLASS v4.2.1
-    - cutlass 4.2.1.*
+    # fvdb-core pins CUTLASS v4.2.1; its kernels also compile with 4.8.1 and 4.9.0
+    - cutlass >=4.2.1,<5
     # fvdb-core pins NVTX v3.1.0
     - nvtx-c >=3.1.0,<4
     - libpng
