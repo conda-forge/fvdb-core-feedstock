@@ -96,12 +96,39 @@ if [[ "${build_platform}" != "${target_platform}" ]]; then
   echo "Cross-compiling: CUDAToolkit_ROOT=${CUDAToolkit_ROOT}"
 fi
 
+# Build against conda-forge's header-only packages instead of the copies CPM would
+# otherwise download at configure time.
+#
+# CCCL: NanoVDB uses CCCL_DIR instead of the toolkit's CCCL (too old on CUDA 12.x)
+# or the CCCL release it pins.
+export CMAKE_ARGS="${CMAKE_ARGS} -DCCCL_DIR=${PREFIX}/lib/cmake/cccl"
+
+# cutlass and nvtx3: CPM uses CPM_<name>_SOURCE instead of downloading. fvdb adds
+# <source>/include to its non-system include path and compiles with -Werror, so
+# point CPM at directories that hold only these headers rather than at ${PREFIX}.
+# fvdb 0.7.0 patches cutlass/half.h after downloading it. CPM skips that patch for
+# an overridden source, and current CUDA headers don't need it (openvdb/fvdb-core#908).
+conda_deps="${SRC_DIR}/conda_deps"
+mkdir -p "${conda_deps}/cutlass/include" "${conda_deps}/nvtx3/include"
+ln -sfn "${PREFIX}/include/cutlass" "${conda_deps}/cutlass/include/cutlass"
+ln -sfn "${PREFIX}/include/cute" "${conda_deps}/cutlass/include/cute"
+ln -sfn "${PREFIX}/include/nvtx3" "${conda_deps}/nvtx3/include/nvtx3"
+export CMAKE_ARGS="${CMAKE_ARGS} -DCPM_cutlass_SOURCE=${conda_deps}/cutlass -DCPM_nvtx3_SOURCE=${conda_deps}/nvtx3"
+
 $PYTHON -m pip install \
     --no-deps \
     --no-build-isolation \
     -vv \
     -C 'skbuild.ninja.make-fallback=false' \
     .
+
+# Fail if CPM downloaded any of these anyway, rather than silently ignoring the packages.
+for dep in cccl cutlass nvtx3; do
+  if compgen -G "build/*/_deps/${dep}-src" > /dev/null; then
+    echo "ERROR: CPM downloaded ${dep} instead of using the conda-forge package"
+    exit 1
+  fi
+done
 
 # libfvdb.so statically links the Blosc, LZ4 and FastLZ code bundled with NanoVDB.
 # Collect their licenses under distinct names so recipe.yaml can list them.
