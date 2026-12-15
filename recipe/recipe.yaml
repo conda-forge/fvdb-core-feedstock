@@ -16,7 +16,7 @@ source:
     - cross-compile-get-torch.patch
 
 build:
-  number: 1
+  number: 2
   skip: cuda_compiler_version == "None" or win or osx
   string: torch${{ pytorch | replace(".", "") | replace("*", "") }}_cuda${{ cuda_compiler_version | replace(".", "") }}_py${{ python | version_to_buildstring }}_h${{ hash }}_${{ build_number }}
   script:
@@ -42,6 +42,10 @@ requirements:
     - coreutils  # provides 'nproc', 'awk', etc.
   host:
     - python
+    # fvdb's CMake asks for FindPython's full Development component (Module + Embed),
+    # which needs libpython's shared library. Python >=3.15 no longer depends on
+    # libpython, so request it explicitly.
+    - libpython
     - scikit-build-core
     - pip
     - pytorch ${{ pytorch }}.*[build="*${{ torch_proc_type }}*"]

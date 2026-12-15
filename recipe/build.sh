@@ -85,6 +85,11 @@ export CUDAFLAGS="${CUDAFLAGS} -Xcompiler=-Wno-error=maybe-uninitialized,-Wno-er
 # includable from many translation units, so suppress the diagnostic instead.
 export CUDAFLAGS="${CUDAFLAGS} -diag-suppress 20050"
 
+# CCCL >=3.6 emits a #warning when <cub/cub.cuh> is included (NanoVDB's
+# TopologyBuilder.cuh does), which -Werror turns into an error. Opt out of it.
+export CUDAFLAGS="${CUDAFLAGS} -DCCCL_DISABLE_CUB_UMBRELLA_HEADER_WARNING"
+export CXXFLAGS="${CXXFLAGS} -DCCCL_DISABLE_CUB_UMBRELLA_HEADER_WARNING"
+
 if [[ "${build_platform}" != "${target_platform}" ]]; then
   if [[ "${target_platform}" == "linux-aarch64" ]]; then
     TOOLKIT_TARGET="sbsa-linux"
